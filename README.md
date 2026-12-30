@@ -43,7 +43,7 @@ docker compose up -d
 
 Aktualisieren: `docker compose pull && docker compose up -d`
 
-Das Image `ghcr.io/hroedel/adventskalender` baut GitHub Actions bei jedem Push auf `main`, nachdem die Tests im Image bestanden sind. Selbst bauen: `docker compose up -d --build`
+Das Image `ghcr.io/hroedel/adventskalender` baut GitHub Actions bei jedem Push auf `main` für x86_64 und ARM64. Veröffentlicht wird es erst, wenn die Tests in beiden Images bestanden sind. Selbst bauen: `docker compose up -d --build`
 
 ## Installation ohne Docker
 
@@ -63,6 +63,14 @@ In beiden Fällen danach `http://<name-des-pi>.local:8080` öffnen und unter „
 Aktualisieren: `git pull && sudo systemctl restart led-steuerung`
 
 ## Ohne Pi ausprobieren
+
+Mit Docker auf einem x86_64- oder ARM64-Rechner:
+
+```
+docker run --rm -p 8080:8080 ghcr.io/hroedel/adventskalender --output sim
+```
+
+Oder direkt mit Python:
 
 ```
 python3 -m venv .venv

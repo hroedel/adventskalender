@@ -8,32 +8,45 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+
 jobs:
-  image:
-    # ARM-Runner: baut und testet nativ für den Raspberry Pi 4 (64 Bit)
-    runs-on: ubuntu-24.04-arm
+  build:
+    name: Bauen und testen (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }      # x86_64, zum lokalen Testen
+          - { arch: arm64, runner: ubuntu-24.04-arm }  # Raspberry Pi 4 mit 64 Bit
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
 
       - name: Image bauen
-        run: docker build --pull --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$IMAGE:latest" -t "$IMAGE:sha-${GITHUB_SHA::7}" .
+        run: |
+          echo "TAG=$IMAGE:sha-${GITHUB_SHA::7}-${{ matrix.arch }}" >> "$GITHUB_ENV"
+          docker build --pull --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            -t "$IMAGE:sha-${GITHUB_SHA::7}-${{ matrix.arch }}" .
 
       - name: Tests im Image ausführen
-        run: docker run --rm -v "$PWD/tests:/app/tests:ro" --entrypoint python3 "$IMAGE:latest" -m unittest -v tests/test_app.py
+        run: docker run --rm -v "$PWD/tests:/app/tests:ro" --entrypoint python3 "$TAG" -m unittest -v tests/test_app.py
 
       - name: Container starten und aufrufen
         run: |
-          docker run -d --name app --cap-drop ALL --security-opt no-new-privileges:true -p 8080:8080 "$IMAGE:latest" --output sim
-          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/ | grep -q "Gruppen"
+          docker run -d --name app --cap-drop ALL --security-opt no-new-privileges:true -p 8080:8080 "$TAG" --output sim
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/ -o page.html
+          grep -q "Gruppen" page.html
           docker exec app python3 -c "import spidev"
           docker stop app
           test "$(docker inspect -f '{{.State.ExitCode}}' app)" = 0
@@ -42,8 +55,25 @@ jobs:
         if: failure()
         run: docker logs app || true
 
-      - name: Image veröffentlichen
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Image hochladen
+        if: env.PUBLISH == 'true'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push --all-tags "$IMAGE"
+          docker push "$TAG"
+
+  publish:
+    # "latest" gibt es erst, wenn beide Architekturen gebaut und getestet sind.
+    name: Als latest veröffentlichen
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - name: Beide Images zusammenfassen
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          TAG="$IMAGE:sha-${GITHUB_SHA::7}"
+          docker buildx imagetools create -t "$TAG" -t "$IMAGE:latest" "$TAG-amd64" "$TAG-arm64"
+          docker buildx imagetools inspect "$IMAGE:latest"
