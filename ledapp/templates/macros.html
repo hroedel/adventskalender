@@ -1,0 +1,7 @@
+{% macro power_switch(group, back='') %}
+<form method="post" action="{{ url_for('web.group_power', group_id=group.id) }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="power" value="{{ 0 if group.power else 1 }}">
+  <button class="switch" role="switch" aria-checked="{{ 'true' if group.power else 'false' }}" aria-label="{{ group.name }}"><span></span>{{ 'An' if group.power else 'Aus' }}</button>
+</form>
+{% endmacro %}

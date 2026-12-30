@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Einstellungen – LED-Steuerung{% endblock %}
+{% block content %}
+<h1>Einstellungen</h1>
+<form method="post" class="stack">
+  <label>Anzahl LEDs <input type="number" name="led_count" min="1" max="1000" value="{{ settings.led_count }}" required></label>
+  <label>Typ
+    <select name="rgbw">
+      <option value="0">SK6812 RGB</option>
+      <option value="1" {{ 'selected' if settings.rgbw }}>SK6812 RGBW</option>
+    </select>
+  </label>
+  <label>Farbreihenfolge
+    <select name="led_order">{% for o in orders %}<option {{ 'selected' if o == settings.led_order }}>{{ o }}</option>{% endfor %}</select>
+  </label>
+  <label>Höchststrom in mA <input type="number" name="max_ma" min="100" max="60000" value="{{ settings.max_ma }}" required></label>
+  <p class="muted">Trag höchstens ein, was dein Netzteil sicher liefert. Die App schätzt den Verbrauch und dimmt, bevor er darüber liegt. Zurzeit sind es etwa {{ renderer.milliamps }} mA.</p>
+  <button class="primary">Speichern</button>
+</form>
+{% endblock %}

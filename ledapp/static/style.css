@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1b211e; --muted: #5b6660; --line: #b9c2bd; --soft: #f0f3f1; --error: #a32a12;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #131816; --text: #ebf0ed; --muted: #a3b0a9; --line: #46524c; --soft: #1e2522; --error: #ffb59f; }
+}
+* { box-sizing: border-box; }
+body { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 4rem; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+nav { display: flex; gap: 1.25rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+nav a { padding: .5rem 0; }
+h1 { font-size: 1.625rem; line-height: 1.25; margin: 1.5rem 0; overflow-wrap: anywhere; }
+h2 { font-size: 1.125rem; margin: 0 0 .5rem; }
+section { margin-bottom: 2.25rem; }
+.muted { color: var(--muted); font-size: .875rem; }
+.notice { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--soft); }
+.error { color: var(--error); border-color: currentColor; }
+
+button, input, select { font: inherit; color: inherit; }
+button, input:not([type=range], [type=checkbox]), select { min-height: 2.75rem; padding: .375rem .75rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--soft); }
+button, select, summary, input[type=color] { cursor: pointer; }
+.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+input[type=color] { width: 3.5rem; padding: .25rem; }
+input[type=range] { width: 100%; height: 2rem; margin: 0; accent-color: var(--text); }
+label { display: block; }
+label > input:not([type=color], [type=checkbox]), label > select { display: block; width: 100%; }
+label > input[type=color] { display: block; }
+.inline { display: flex; align-items: center; gap: .75rem; width: fit-content; }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.between { justify-content: space-between; align-items: center; }
+.switch { display: flex; align-items: center; gap: .625rem; min-width: 5.75rem; border-color: transparent; background: none; }
+.switch span { flex: none; width: 2.75rem; height: 1.5rem; padding: 2px; border: 1px solid var(--muted); border-radius: 1rem; }
+.switch span::before { content: ""; display: block; height: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--muted); }
+.switch[aria-checked=true] span { background: var(--text); border-color: var(--text); }
+.switch[aria-checked=true] span::before { background: var(--bg); margin-left: auto; }
+.grow { flex: 1 1 14rem; }
+.stack { display: grid; gap: 1rem; max-width: 22rem; }
+.stack p { margin: 0; }
+summary { padding: .75rem 0; }
+
+ol, ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr)); gap: .5rem 0; }
+.strip li { display: grid; justify-items: center; font-size: .75rem; color: var(--muted); }
+.strip i { width: 1.25rem; height: 1.25rem; border: 1px solid var(--line); border-radius: 50%; }
+.groups li { display: flex; align-items: center; gap: .875rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.groups a { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: .5rem 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .625rem; }
+.tiles li { display: grid; gap: .25rem; align-content: start; padding: .625rem; border: 1px solid var(--line); border-radius: .375rem; }
+.tiles li.own { border: 2px solid var(--text); padding: calc(.625rem - 1px); }
+.tiles input[type=color], .tiles button { width: 100%; }
+.tiles button { padding: .25rem; }
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); gap: .375rem; margin-bottom: 1rem; }
+.picker label { position: relative; }
+.picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.picker span { display: grid; place-items: center; height: 2.75rem; border: 1px solid var(--line); border-radius: .375rem; }
+.picker .taken span { border-style: dashed; color: var(--muted); }
+.picker input:checked + span { background: var(--text); color: var(--bg); border-style: solid; }
+.picker input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+.picker + button { margin-bottom: 1.25rem; }

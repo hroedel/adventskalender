@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import power_switch %}
+{% block content %}
+<h1>Gruppen</h1>
+
+<section>
+  {% if groups %}
+  <ul class="groups">
+    {% for group in groups %}
+    <li>
+      <form method="post" action="{{ url_for('web.group_color', group_id=group.id) }}">
+        <input type="hidden" name="back" value="index">
+        <input type="color" name="color" value="{{ group.color }}" aria-label="Farbe von {{ group.name }}" data-autosubmit>
+      </form>
+      <a href="{{ url_for('web.group', group_id=group.id) }}">{{ group.name }}<br>
+        <span class="muted">{{ group.leds | length }} {{ 'LED' if group.leds | length == 1 else 'LEDs' }}</span></a>
+      {{ power_switch(group, 'index') }}
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('web.all_power') }}" class="row">
+    <button name="power" value="1">Alle einschalten</button>
+    <button name="power" value="0">Alle ausschalten</button>
+  </form>
+  {% else %}<p class="muted">Noch keine Gruppe. Leg unten die erste an, danach wählst du ihre LEDs aus.</p>{% endif %}
+</section>
+
+<section>
+  <h2>Neue Gruppe</h2>
+  <form method="post" action="{{ url_for('web.create_group') }}" class="row">
+    <label class="grow">Name <input name="name" maxlength="40" required placeholder="z. B. Fenster links"></label>
+    <label>Farbe <input type="color" name="color" value="#ff9329"></label>
+    <button class="primary">Anlegen</button>
+  </form>
+</section>
+
+<section>
+  <h2>Ganzer Streifen</h2>
+  <form method="post" action="{{ url_for('web.brightness') }}">
+    <label>Helligkeit: <output>{{ settings.brightness }}</output> %
+      <input type="range" name="brightness" min="0" max="100" value="{{ settings.brightness }}" data-autosubmit>
+    </label>
+  </form>
+  <ol class="strip">
+    {% for led in strip %}
+    <li title="LED {{ led.number }}: {{ led.group_name or 'ohne Gruppe' }}"><i {% if led.power %}style="background: {{ led.color }}"{% endif %}></i>{{ led.number }}</li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

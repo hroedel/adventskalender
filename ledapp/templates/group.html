@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} – LED-Steuerung{% endblock %}
+{% from "macros.html" import power_switch %}
+{% block content %}
+<h1>{{ group.name }}</h1>
+
+<section class="row between">
+  <form method="post" action="{{ url_for('web.group_color', group_id=group.id) }}">
+    <label class="inline"><input type="color" name="color" value="{{ group.color }}" data-autosubmit> Farbe der Gruppe</label>
+  </form>
+  {{ power_switch(group) }}
+</section>
+
+<section>
+  <h2>LEDs in dieser Gruppe</h2>
+  {% if group.leds %}
+  <p class="muted">Tippe auf eine Farbe, um nur diese LED zu ändern. Alle anderen folgen der Gruppenfarbe.</p>
+  <ol class="tiles">
+    {% for led in group.leds %}
+    <li {% if led.own_color %}class="own"{% endif %}>
+      <strong>{{ loop.index }}. LED</strong>
+      <form method="post" action="{{ url_for('web.led_color', group_id=group.id, number=led.number) }}">
+        <input type="color" name="color" value="{{ led.color }}" aria-label="Farbe der {{ loop.index }}. LED" data-autosubmit>
+      </form>
+      <span class="muted">Nr. {{ led.number }}</span>
+      {% if led.own_color %}
+      <form method="post" action="{{ url_for('web.reset_led', group_id=group.id, number=led.number) }}">
+        <button aria-label="{{ loop.index }}. LED auf Gruppenfarbe zurücksetzen">Zurücksetzen</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if group.leds | selectattr('own_color') | list %}
+  <form method="post" action="{{ url_for('web.reset_leds', group_id=group.id) }}"><button>Alle auf Gruppenfarbe zurücksetzen</button></form>
+  {% endif %}
+  {% else %}<p class="muted">Diese Gruppe hat noch keine LEDs. Wähle sie unten aus.</p>{% endif %}
+</section>
+
+<section>
+  <h2>LEDs zuordnen</h2>
+  <p class="muted">Die Nummer ist der Platz im Streifen. Gestrichelte LEDs gehören zu einer anderen Gruppe und wechseln beim Speichern hierher.</p>
+  <form method="post" action="{{ url_for('web.members', group_id=group.id) }}">
+    <div class="picker">
+      {% for led in strip %}
+      <label {% if led.group_id and led.group_id != group.id %}class="taken" title="gehört zu {{ led.group_name }}"{% endif %}><input type="checkbox" name="led" value="{{ led.number }}" {{ 'checked' if led.group_id == group.id }}><span>{{ led.number }}</span></label>
+      {% endfor %}
+    </div>
+    <button class="primary">Auswahl speichern</button>
+  </form>
+  <form method="post" action="{{ url_for('web.add_range', group_id=group.id) }}" class="row">
+    <label>Von LED <input type="number" name="first" min="1" max="{{ settings.led_count }}" required></label>
+    <label>bis LED <input type="number" name="last" min="1" max="{{ settings.led_count }}" required></label>
+    <button>Bereich hinzufügen</button>
+  </form>
+</section>
+
+<section>
+  <h2>Gruppe verwalten</h2>
+  <form method="post" action="{{ url_for('web.rename_group', group_id=group.id) }}" class="row">
+    <label class="grow">Name <input name="name" maxlength="40" value="{{ group.name }}" required></label>
+    <button>Umbenennen</button>
+  </form>
+  <details>
+    <summary>Gruppe löschen</summary>
+    <p>Die LEDs gehören danach zu keiner Gruppe und bleiben dunkel.</p>
+    <form method="post" action="{{ url_for('web.delete_group', group_id=group.id) }}"><button>{{ group.name }} löschen</button></form>
+  </details>
+</section>
+{% endblock %}

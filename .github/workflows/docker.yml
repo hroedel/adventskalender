@@ -1,0 +1,49 @@
+name: Docker-Image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    # ARM-Runner: baut und testet nativ für den Raspberry Pi 4 (64 Bit)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image bauen
+        run: docker build --pull --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$IMAGE:latest" -t "$IMAGE:sha-${GITHUB_SHA::7}" .
+
+      - name: Tests im Image ausführen
+        run: docker run --rm -v "$PWD/tests:/app/tests:ro" --entrypoint python3 "$IMAGE:latest" -m unittest -v tests/test_app.py
+
+      - name: Container starten und aufrufen
+        run: |
+          docker run -d --name app --cap-drop ALL --security-opt no-new-privileges:true -p 8080:8080 "$IMAGE:latest" --output sim
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/ | grep -q "Gruppen"
+          docker exec app python3 -c "import spidev"
+          docker stop app
+          test "$(docker inspect -f '{{.State.ExitCode}}' app)" = 0
+
+      - name: Container-Log zeigen
+        if: failure()
+        run: docker logs app || true
+
+      - name: Image veröffentlichen
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push --all-tags "$IMAGE"
