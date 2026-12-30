@@ -1,0 +1,11 @@
+name: Runner-Probe
+on: { push: { branches: [claude/ci-probe] } }
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, ubuntu-22.04, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps: [{ run: echo ok }]
